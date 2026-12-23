@@ -1,0 +1,119 @@
+name: Release Kiru v3.0 (4 Builds)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Linux (Portable + Paquete)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias de sistema (Iced / Wayland / X11)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Compilar Release Linux
+        run: cargo build --release --target x86_64-unknown-linux-gnu
+
+      - name: Empaquetar 1) Linux Portable (.tar.gz) y 2) Linux Instalador (.deb)
+        run: |
+          mkdir -p artifacts/portable
+          cp target/x86_64-unknown-linux-gnu/release/kiru artifacts/portable/kiru
+          chmod +x artifacts/portable/kiru
+          tar -czf artifacts/kiru-linux-x86_64-portable.tar.gz -C artifacts/portable kiru
+
+          mkdir -p pkg/usr/bin pkg/DEBIAN
+          chmod 755 pkg/DEBIAN
+          cp target/x86_64-unknown-linux-gnu/release/kiru pkg/usr/bin/kiru
+          chmod +x pkg/usr/bin/kiru
+          cat << 'EOF' > pkg/DEBIAN/control
+          Package: kiru
+          Version: 3.0.0
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Depends: libc6, libgcc-s1
+          Maintainer: kineyo
+          Description: Kiru AI v3.0 — Portable Studio (Iced + Ratatui + llama.cpp + Lua)
+          EOF
+          dpkg-deb --build pkg artifacts/kiru-linux-x86_64.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiru-linux
+          path: |
+            artifacts/kiru-linux-x86_64-portable.tar.gz
+            artifacts/kiru-linux-x86_64.deb
+
+  build-windows:
+    name: Windows (Portable + Instalador)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Compilar Release Windows
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Empaquetar 3) Windows Portable (.zip)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/portable | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/kiru.exe artifacts/portable/kiru.exe
+          Compress-Archive -Path artifacts/portable/kiru.exe -DestinationPath artifacts/kiru-windows-x86_64-portable.zip -Force
+
+      - name: Empaquetar 4) Windows Instalador (.exe via NSIS)
+        shell: pwsh
+        run: |
+          choco install nsis -y
+          $nsi = @(
+            'Name "Kiru AI v3.0"',
+            'OutFile "artifacts\kiru-windows-x86_64-setup.exe"',
+            'InstallDir "$LOCALAPPDATA\Kiru"',
+            'Section "Install"',
+            '  SetOutPath "$INSTDIR"',
+            '  File "target\x86_64-pc-windows-msvc\release\kiru.exe"',
+            '  CreateShortCut "$DESKTOP\Kiru.lnk" "$INSTDIR\kiru.exe"',
+            'SectionEnd'
+          ) -join "`n"
+          Set-Content -Path installer.nsi -Value $nsi -Encoding UTF8
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiru-windows
+          path: |
+            artifacts/kiru-windows-x86_64-portable.zip
+            artifacts/kiru-windows-x86_64-setup.exe
+
+  publish-release:
+    needs: [build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-all
+
+      - name: Publicar 4 artefactos en GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-all/kiru-linux/*
+            dist-all/kiru-windows/*

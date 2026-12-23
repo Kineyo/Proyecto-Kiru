@@ -1,24 +1,42 @@
 [package]
 name = "kiru"
-version = "2.0.0"
+version = "3.0.0"
 edition = "2021"
 authors = ["kineyo"]
 license = "MIT"
-description = "Asistente de IA para generación de código y análisis técnico de seguridad ofensiva"
+description = "Asistente de IA portable (GUI + CLI) con llama.cpp, plugins en Lua y Sandbox aislado"
 
 [dependencies]
-tokio = { version = "1.40", features = ["full"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
 axum = { version = "0.8", features = ["ws"] }
-tower-http = { version = "0.6", features = ["fs", "cors"] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-reqwest = { version = "0.12", features = ["json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 futures-util = "0.3"
-regex = "1.10"
+regex = "1"
 chrono = "0.4"
-walkdir = "2.5"
+walkdir = "2"
+clap = { version = "4", features = ["derive"] }
+rust-embed = "8"
+mime_guess = "2"
+getrandom = "0.2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+mlua = { version = "0.10", features = ["lua54", "vendored", "serialize", "send"] }
+iced = { version = "0.13", features = ["tokio", "advanced"] }
+ratatui = "0.29"
+crossterm = "0.28"
+
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [[bin]]
 name = "kiru"
 path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
