@@ -139,7 +139,7 @@ impl FileManager {
             }
         }
 
-        entries_with_time.sort_by(|a, b| b.0.cmp(&a.0));
+        entries_with_time.sort_by_key(|a| std::cmp::Reverse(a.0));
         let files: Vec<OutputFileInfo> = entries_with_time.into_iter().map(|(_, f)| f).collect();
         let stats = OutputStats {
             total_files: files.len(),

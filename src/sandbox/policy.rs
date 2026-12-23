@@ -297,7 +297,7 @@ pub fn detect_tools(command: &str) -> (Vec<String>, Vec<String>) {
     let mut missing = Vec::new();
 
     for segment in command.split(['|', ';', '&', '\n']) {
-        let words: Vec<&str> = segment.trim().split_whitespace().collect();
+        let words: Vec<&str> = segment.split_whitespace().collect();
         let mut idx = 0;
         while idx < words.len() {
             let w = words[idx];
@@ -307,14 +307,15 @@ pub fn detect_tools(command: &str) -> (Vec<String>, Vec<String>) {
             }
             let clean_tool =
                 w.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '-' && c != '.');
-            if !clean_tool.is_empty() && !BUILTINS.contains(&clean_tool) {
-                if !detected.iter().any(|t| t == clean_tool) {
-                    detected.push(clean_tool.to_string());
-                    let exists =
-                        KiruPaths::find_in_path(clean_tool).is_some() || Path::new(clean_tool).is_file();
-                    if !exists {
-                        missing.push(clean_tool.to_string());
-                    }
+            if !clean_tool.is_empty()
+                && !BUILTINS.contains(&clean_tool)
+                && !detected.iter().any(|t| t == clean_tool)
+            {
+                detected.push(clean_tool.to_string());
+                let exists =
+                    KiruPaths::find_in_path(clean_tool).is_some() || Path::new(clean_tool).is_file();
+                if !exists {
+                    missing.push(clean_tool.to_string());
                 }
             }
             break;

@@ -29,7 +29,7 @@ const BG_CARD_ALT: Color = Color::from_rgb(15.0 / 255.0, 22.0 / 255.0, 38.0 / 25
 const BG_TERM: Color = Color::from_rgb(8.0 / 255.0, 12.0 / 255.0, 20.0 / 255.0);
 const BORDER_SUBTLE: Color = Color::from_rgb(31.0 / 255.0, 45.0 / 255.0, 74.0 / 255.0);
 
-const TEXT_PRIMARY: Color = Color::from_rgb(236.0 / 255.0, 242.0 / 255.0, 255.0 / 255.0);
+const TEXT_PRIMARY: Color = Color::from_rgb(236.0 / 255.0, 242.0 / 255.0, 1.0);
 const TEXT_MUTED: Color = Color::from_rgb(144.0 / 255.0, 162.0 / 255.0, 194.0 / 255.0);
 const TEXT_DIM: Color = Color::from_rgb(98.0 / 255.0, 116.0 / 255.0, 148.0 / 255.0);
 
@@ -767,9 +767,7 @@ impl KiruIcedApp {
                     } else {
                         Color::TRANSPARENT
                     })),
-                    text_color: if active {
-                        TEXT_PRIMARY
-                    } else if hover {
+                    text_color: if active || hover {
                         TEXT_PRIMARY
                     } else {
                         TEXT_MUTED
